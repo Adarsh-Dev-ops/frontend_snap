@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SnapPortal - Civic Issue Reporting</title>
+<style>
+/* ===== RESET & BASE ===== */
+* { margin: 0; padding: 0; box-sizing: border-box; scroll-behavior: smooth; }
+body {
+  font-family: 'Segoe UI', sans-serif;
+  background: url('https://i.ibb.co/rfpk3BR6/mit.jpg') no-repeat center center fixed;
+  background-size: cover;
+  color: #fff;
+  min-height: 100vh;
+  position: relative;
+}
+body::before {
+  content:""; position:fixed; top:0; left:0; width:100%; height:100%;
+  background: rgba(0,0,0,0.5);
+  z-index: -1;
+  backdrop-filter: blur(2px);
+}
+
+/* HEADER & NAVIGATION */
+header {
+  background: rgba(0,0,0,0.6); backdrop-filter: blur(6px);
+  padding: 1rem 2rem; position: fixed; top: 0; width: 100%; z-index:1000;
+}
+nav { display:flex; justify-content:space-between; align-items:center; }
+nav h1 { font-size: 1.8rem; color: #00d4ff; }
+nav ul { list-style:none; display:flex; }
+nav ul li { margin-left: 25px; }
+nav ul li a { color:#fff; text-decoration:none; font-weight:500; transition: color 0.3s; }
+nav ul li a:hover { color:#00d4ff; }
+
+/* SECTIONS */
+section { padding: 100px 20px 60px; max-width: 900px; margin:auto; opacity:0; transform:translateY(20px); transition: all 0.6s ease; }
+section.visible { opacity:1; transform:translateY(0); }
+h2 { font-size:2.5rem; color:#00d4ff; margin-bottom:20px; }
+p { line-height:1.6; font-size:1.1rem; color:#ddd; }
+
+/* UPLOAD */
+.upload-container {
+  background: rgba(255,255,255,0.08); backdrop-filter: blur(10px);
+  padding: 2rem; border-radius: 12px; box-shadow: 0 4px 30px rgba(0,0,0,0.5);
+  text-align:center; transition: transform 0.3s;
+}
+.upload-container:hover { transform: scale(1.02); }
+.preview-img { display:none; width:100%; max-height:200px; margin-top:1rem; object-fit:cover; border-radius:8px; border:2px solid #00d4ff; }
+#progressBar { display:none; width:100%; height:10px; background:#555; border-radius:5px; overflow:hidden; margin-top:1rem; }
+#progressBar div { width:0%; height:100%; background:#00d4ff; transition: width 0.4s ease; }
+
+/* BUTTONS */
+.btn { margin-top:1rem; padding:12px 24px; background:#00d4ff; color:#000; border:none; border-radius:8px; cursor:pointer; font-weight:bold; transition: background 0.3s, transform 0.2s; }
+.btn:hover { background:#00bcd4; transform: scale(1.05); }
+
+/* GALLERY */
+#gallery { margin-top:20px; display:flex; flex-wrap:wrap; gap:10px; }
+
+/* FOOTER */
+footer { text-align:center; padding:20px; background: rgba(0,0,0,0.6); color:#bbb; margin-top:60px; }
+
+/* RESPONSIVE */
+@media (max-width:600px){
+  nav ul { flex-direction: column; align-items:flex-end; }
+  nav ul li { margin:10px 0 0; }
+  .btn { padding:10px 20px; border-radius:6px; }
+  #home { margin-top:80px; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <nav>
+    <h1>SnapPortal</h1>
+    <ul>
+      <li><a href="#home">Home</a></li>
+      <li><a href="#about">About</a></li>
+      <li><a href="#upload">Upload</a></li>
+    </ul>
+  </nav>
+</header>
+
+<section id="home">
+  <h2>Welcome to SnapPortal</h2>
+  <p>SnapPortal lets you upload photos of civic issues like potholes, water leaks, or unsafe infrastructure. Help improve your city with just a photo.</p>
+  <p>SnapPortal empowers citizens to report local problems by simply snapping a photo and uploading it.</p>
+</section>
+
+<section id="about">
+  <h2>About SnapPortal</h2>
+  <p>SnapPortal is a community-driven platform for reporting civic issues. Your uploaded images help authorities prioritize and fix problems effectively.</p>
+  <p>It is a <em>civic empowerment initiative</em> developed by engineering students aiming to make a real-world impact.</p>
+</section>
+
+<section id="upload">
+  <h2>Upload Your Photo</h2>
+  <div class="upload-container">
+    <form id="uploadForm">
+      <input type="file" id="fileInput" accept="image/*">
+      <img id="previewImage" class="preview-img" alt="Preview Image">
+      <div id="progressBar"><div></div></div>
+      <button class="btn" type="submit">Upload</button>
+    </form>
+  </div>
+
+  <!-- Gallery -->
+  <div id="gallery"></div>
+</section>
+
+<footer>
+  <p>&copy; 2025 SnapPortal. All Rights Reserved.</p>
+</footer>
+
+<script>
+// SCROLL REVEAL
+const sections = document.querySelectorAll("section");
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(entry => {
+    if(entry.isIntersecting) entry.target.classList.add("visible");
+  });
+}, { threshold: 0.2 });
+sections.forEach(sec => observer.observe(sec));
+
+// UPLOAD PREVIEW & PROGRESS
+const fileInput = document.getElementById("fileInput");
+const preview = document.getElementById("previewImage");
+const progressBar = document.getElementById("progressBar");
+const progress = progressBar.firstElementChild;
+const gallery = document.getElementById("gallery");
+
+fileInput.addEventListener("change", ()=>{
+  const file = fileInput.files[0];
+  if(file){ preview.src = URL.createObjectURL(file); preview.style.display="block"; }
+  else { preview.style.display="none"; }
+});
+
+document.getElementById("uploadForm").addEventListener("submit", function(e){
+  e.preventDefault();
+  const file = fileInput.files[0];
+  if(!file){ alert("Please choose a file first."); return; }
+
+  const formData = new FormData();
+  formData.append("image", file);
+
+  const backendURL = "https://snapportal-backend.onrender.com/api/users/upload";
+
+
+  fetch(backendURL, {
+    method: "POST",
+    body: formData
+  })
+  .then(res => res.json())
+  .then(data => {
+    if(data.success){
+      alert("Upload successful!");
+
+      // Reset form and preview
+      progress.style.width="0%";
+      progressBar.style.display="none";
+      fileInput.value="";
+      preview.style.display="none";
+
+      // Add uploaded image to gallery
+      const img = document.createElement("img");
+      img.src = data.data.secure_url; // cloudinary image URL
+      img.style.width = "150px";
+      img.style.height = "150px";
+      img.style.objectFit = "cover";
+      img.style.border = "2px solid #00d4ff";
+      img.style.borderRadius = "8px";
+      gallery.appendChild(img);
+    } else {
+      alert("Upload failed: " + data.message);
+    }
+  })
+  .catch(err => {
+    console.error(err);
+    alert("Upload failed: " + err.message);
+  });
+});
+</script>
+
+</body>
+</html>
